@@ -185,13 +185,13 @@ async function afterLogin(user){
       <div class="seg" id="courses" aria-label="Дисциплина">${Object.entries(COURSES).map(([k, c]) => `<button data-c="${k}" aria-pressed="${k === COURSE}" title="${esc(c.name)}">${c.short}</button>`).join('')}</div>
       <select id="grp" aria-label="Группа"></select>
       <div class="seg" id="views">${[['over','Обзор'],['dash','Успеваемость'],['tests','Тесты'],['reps','Отчёты'],['queue','На проверку'],['groups','Группы и коды']].map(([k, t]) => `<button data-v="${k}" aria-pressed="${k === VIEW}">${t}${k === 'queue' ? '<span class="cnt" id="qcnt" hidden></span>' : ''}</button>`).join('')}</div>
-      <button class="btn ghost" id="reload">Обновить</button><button class="btn ghost" id="csv">Скачать CSV</button><button class="btn ghost" id="vedom" title="Для показа студентам: без почты и данных о вставках, со средними по группе">Ведомость для студентов</button><span class="small" id="upd"></span></div>
+      <button class="btn ghost" id="reload">Обновить</button><button class="btn ghost" id="csv">Скачать CSV</button><button class="btn ghost" id="vedom" title="Для показа студентам: без почты и данных о вставках, со средними по группе">Ведомость для студентов</button><button class="btn ghost" id="vedompdf" title="Та же ведомость в PDF: откроется окно печати, выберите «Сохранить как PDF»">Ведомость в PDF</button><span class="small" id="upd"></span></div>
     <div id="view"></div>`;
   $('#views').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; VIEW = b.dataset.v; localStorage.setItem('isu-t-view', VIEW); document.querySelectorAll('#views button').forEach(x => x.setAttribute('aria-pressed', x === b)); render(); };
   $('#courses').onclick = async e => { const b = e.target.closest('[data-c]'); if (!b || b.dataset.c === COURSE) return; COURSE = b.dataset.c; localStorage.setItem('isu-t-course', COURSE); GRP = ''; localStorage.setItem('isu-t-grp', ''); document.querySelectorAll('#courses button').forEach(x => x.setAttribute('aria-pressed', x === b)); setCourseUI(); await loadGroups(); await load(); };
   setCourseUI();
   $('#grp').onchange = () => { GRP = $('#grp').value; localStorage.setItem('isu-t-grp', GRP); load(); };
-  $('#reload').onclick = load; $('#csv').onclick = csv; $('#vedom').onclick = vedom;
+  $('#reload').onclick = load; $('#csv').onclick = csv; $('#vedom').onclick = vedom; $('#vedompdf').onclick = vedomPdf;
   await loadGroups(); await load();
 }
 function setCourseUI(){ $('#sub').textContent = COURSES[COURSE].name + ' · сводка по студентам, тестам и отчётам'; const bl = $('#booklink'); if (bl) bl.href = COURSES[COURSE].book; document.title = 'Кабинет преподавателя · ' + COURSES[COURSE].short; }
@@ -668,13 +668,25 @@ function csv(){
   const txt = '﻿' + lines.map(l => l.map(v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type:'text/csv;charset=utf-8'})); a.download = `${COURSES[COURSE].short}_${GRP || 'vse'}_${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-function vedom(){
+function vedomData(){
   const R = rows(), PF = {}; perf().P.forEach(p => { PF[p.user_id] = p; });
   const f1 = x => x == null ? '' : fmt(x, 1);
   const head = ['№', 'ФИО', 'Группа', 'Модуль 1', 'Модуль 2', 'Итоговый контроль', 'Текущая оценка', 'Тестов сдано', 'Отчётов сдано'];
   const body = R.map((r, i) => { const p = PF[r.user_id] || {}; return [i + 1, r.fio, r.grp, f1(p.m1), f1(p.m2), f1(p.mf), f1(p.cur), r.tests, r.reps]; });
   const avg = k => { const v = body.map(b => parseFloat(String(b[k]).replace(',', '.'))).filter(x => !isNaN(x)); return v.length ? fmt(v.reduce((a, b) => a + b, 0) / v.length, 1) : ''; };
   const foot = ['', 'Среднее по группе (' + R.length + ' студ.)', GRP || 'все группы', avg(3), avg(4), avg(5), avg(6), avg(7), avg(8)];
+  return {head, body, foot};
+}
+function vedomPdf(){
+  const {head, body, foot} = vedomData(), e = x => String(x ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const tr = (l, t, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '>' + l.map((v, i) => '<' + t + (i > 1 ? ' class="c"' : '') + '>' + e(v) + '</' + t + '>').join('') + '</tr>';
+  const title = COURSES[COURSE].short + ' — ведомость, ' + (GRP || 'все группы') + ', ' + new Date().toLocaleDateString('ru-RU');
+  const w = window.open('', '_blank'); if (!w){ alert('Браузер заблокировал окно. Разрешите всплывающие окна для этой страницы.'); return; }
+  w.document.write('<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>' + e(title) + '</title><style>@page{size:A4 landscape;margin:12mm}body{font:12px Arial,sans-serif;color:#000}h1{font-size:15px;margin:0 0 8px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #444;padding:3px 6px}th{background:#e8e8e8}.c{text-align:center}tr{page-break-inside:avoid}thead{display:table-header-group}.f td{font-weight:bold;background:#f3f3f3}</style></head><body><h1>' + e(title) + '</h1><table><thead>' + tr(head, 'th') + '</thead><tbody>' + body.map(l => tr(l, 'td')).join('') + tr(foot, 'td', 'f') + '</tbody></table><script>onload=function(){setTimeout(function(){print()},300)}<\/script></body></html>');
+  w.document.close();
+}
+function vedom(){
+  const {head, body, foot} = vedomData();
   const txt = '\ufeff' + [head, ...body, foot].map(l => l.map(v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'text/csv;charset=utf-8'})); a.download = `${COURSES[COURSE].short}_${GRP || 'vse'}_vedomost_${new Date().toISOString().slice(0, 10)}.csv`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
