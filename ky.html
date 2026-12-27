@@ -355,7 +355,7 @@ input.locked{background:var(--accent-soft)!important;cursor:not-allowed}
         <p class="cv-for">710500 «Интернет-технологиялар жана башкаруу» багытынын студенттери үчүн</p>
         <p class="cv-meta">4-курс · 7-семестр · 10 лекция · 14 практикалык иш</p>
       </div>
-      <p class="cv-auth">Түзгөн: <b>Канетова Динара Эменовна</b>, ф.-м.и.к., доцент</p>
+      <p class="cv-auth">Түзгөн: <b>Канетова Динара Эменовна</b>, ф.-м.и.к.</p>
       <p class="cv-city">Жалал-Абад — 2026</p>
     </div>
     <div class="cols3 home-go home-go4">
@@ -1249,7 +1249,7 @@ input.locked{background:var(--accent-soft)!important;cursor:not-allowed}
       <div class="sheet" id="r-sheet"></div>
     </div>
   </section>
-  <footer class="small" style="margin-top:28px;border-top:1px solid var(--line);padding-top:12px">Түзгөн: Канетова Д.Э., ф.-м.и.к., доцент · К.Ш. Токтомаматов атындагы Эл аралык университети, Жалал-Абад, 2026</footer>
+  <footer class="small" style="margin-top:28px;border-top:1px solid var(--line);padding-top:12px">Түзгөн: Канетова Д.Э., ф.-м.и.к. · К.Ш. Токтомаматов атындагы Эл аралык университети, Жалал-Абад, 2026</footer>
 </div>
 <div id="print-area"></div>
 <dialog id="auth-dlg" class="au-dlg" aria-label="Эсептик жазуу"></dialog>
@@ -1801,7 +1801,8 @@ const WORKS = {
   questions:['Сиздин базаңыздын мисалында маалыматтар, информация, билимдер жана метабилимдер эмнеси менен айырмаланат?','Символдук фактынын provenance маалыматын эмне үчүн сактоо керек?','Эреженин артыкчылыгы аракеттердин тартибине кандай таасир этет жана бул эмне үчүн маанилүү?','Эмне үчүн баштапкы базада кемчиликтер болсо да, анын бардык тесттери өтөт?','Түз корутунду тескери корутундудан эмнеси менен айырмаланат? Тескери корутунду качан ыңгайлуураак?','Так босоголордун (79,9% жана 80,0%) кайсы көйгөйүн №5 иштеги бүдөмүк логика чечет?']}
 };
 
-let REP = store.get('isu-rep', {common:{teacher:'Канетова Д.Э., ф.-м.и.к., доцент', method:'Тренажёр', variant:'1'}, w1:{}, w2:{}, w3:{}});
+let REP = store.get('isu-rep', {common:{teacher:'Канетова Д.Э., ф.-м.и.к.', method:'Тренажёр', variant:'1'}, w1:{}, w2:{}, w3:{}});
+if (REP.common && REP.common.teacher) REP.common.teacher = REP.common.teacher.replace(', доцент', '');
 let WORK = String(store.get('isu-rep-work', '1')); if (!WORKS[WORK]) WORK = '1';
 for (const k of [1,2,3,4,5,6,7,8,9,10,11,12,13,14]) REP['w' + k] = REP['w' + k] || {};
 const saveRep = () => store.set('isu-rep', REP);
