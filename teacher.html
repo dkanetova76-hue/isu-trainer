@@ -87,8 +87,10 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 </style>
 <script src="cloud-config.js"></script>
 <script src="plan.js"></script>
-<script src="https://dkanetova76-hue.github.io/ct-trainer/plan.js"></script>
-<script src="https://dkanetova76-hue.github.io/py-trainer/plan.js"></script>
+<script src="/ct-trainer/plan.js"></script>
+<script src="/py-trainer/plan.js"></script>
+<script src="/ux-trainer/plan.js"></script>
+<script src="/ai-trainer/plan.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -106,9 +108,11 @@ const CFG = (window.ISU_CLOUD && ISU_CLOUD.url && ISU_CLOUD.key) ? ISU_CLOUD : n
 /* ---------- курсы: каждый учебник пишет в общую базу, кабинет показывает выбранный ---------- */
 const COURSES = {
   isu: {name:'Интеллектуальные системы управления', short:'ИСУ', book:'index.html'},
-  kuod: {name:'Корпоративное управление и организационный дизайн', short:'КУОД', book:'https://dkanetova76-hue.github.io/kuod-trainer/'},
-  ct: {name:'Цифровые технологии', short:'ЦТ', book:'https://dkanetova76-hue.github.io/ct-trainer/'},
-  py: {name:'Программирование (переподготовка учителей)', short:'ПРГ', book:'https://dkanetova76-hue.github.io/py-trainer/'}
+  kuod: {name:'Корпоративное управление и организационный дизайн', short:'КУОД', book:'/kuod-trainer/'},
+  ct: {name:'Цифровые технологии', short:'ЦТ', book:'/ct-trainer/'},
+  py: {name:'Программирование (переподготовка учителей)', short:'ПРГ', book:'/py-trainer/'},
+  ux: {name:'UX-менеджмент и цифровой опыт', short:'UX', book:'/ux-trainer/'},
+  ai: {name:'ИИ для научного сотрудника', short:'ИИ', book:'/ai-trainer/'}
 };
 let COURSE = localStorage.getItem('isu-t-course') || 'isu', HAS_COURSE = true;
 const ISU_LEC = ['Основы ИСУ','Архитектура ИСУ','Представление знаний','Экспертные системы','Нечёткие множества','Мамдани и Сугено','Машинное обучение','Прогноз и аномалии','Нейронные сети','СППР, IoT, двойники'];
@@ -132,6 +136,14 @@ const CC = {
     TESTS: CT_TESTS,
     REPS: [...CT_PZ.map((n, i) => ['PZ' + (i + 1), `ПЗ-${i + 1}. ${n}`, 'ПЗ' + (i + 1)]), ...CT_SRS.map((n, i) => ['SRS' + (i + 1), `СРС-${i + 1}. ${n}`, 'С' + (i + 1)])]}
 };
+const UX_LEC = ['UX-менеджмент и качество цифрового сервиса','Постановка UX-проблемы','Дизайн UX-исследования','Качественные и количественные данные в UX-исследовании','Пользовательский путь и схема предоставления сервиса','Проектирование пользовательского потока','Юзабилити-тестирование цифрового сервиса','Цифровая доступность','UX-метрики и оценка эффекта','Приоритизация и внедрение UX-изменений'];
+const UX_PR = ['Диагностика цифрового сервиса','Постановка UX-задачи','План UX-исследования','Пилотирование инструмента','Анализ наблюдений','Карта пользовательского пути','Проектирование альтернатив','Создание кликабельного прототипа','Эвристическая оценка интерфейса','Юзабилити-тестирование прототипа','Проверка цифровой доступности','Расчёт UX-метрик','Приоритизация UX-улучшений','Защита управленческого решения'];
+const UX_SRM = ['Сравнение сервисов','Уточнение проблемы','Обзор литературы','Пилотный сбор','Анализ и карта пути','Доработка прототипа','Юзабилити и доступность','Журнал решений','План измерения','Итоговый отчёт'];
+const AI_MOD = ['Что можно доверить ИИ','Проверка ответа','Сильный запрос','Работа с литературой','Данные и расчёты','Статья, отчёт, заявка'];
+CC.ai = {LEC: AI_MOD, PRACT: AI_MOD.length, prLabel:'Практика', TESTS: AI_MOD.map((n, i) => ['M' + (i + 1), `Модуль ${i + 1}. ${n}`, 'М' + (i + 1)]), REPS: AI_MOD.map((n, i) => ['PR' + (i + 1), `Практика ${i + 1}. ${n}`, 'ПР' + (i + 1)])};
+CC.ux = {LEC: UX_LEC, PRACT: UX_PR.length, prLabel:'Практики',
+  TESTS: [...UX_LEC.map((n, i) => ['L' + (i + 1), `Лекция ${i + 1}. ${n}`, 'Л' + (i + 1)]), ...UX_PR.map((n, i) => ['P' + (i + 1), `П${i + 1}. ${n}`, 'П' + (i + 1)]), ...UX_SRM.map((n, i) => ['S' + (i + 1), `СРМ-${i + 1}. ${n}`, 'С' + (i + 1)]), ['DX', 'Диагностический вариант', 'Диагн.']],
+  REPS: UX_PR.map((n, i) => ['PR' + (i + 1), `П${i + 1}. ${n}`, 'П' + (i + 1)])};
 CC.py = {LEC: ['Алгоритмы и первая программа','Ветвления','Циклы','Строки и списки','Функции, отладка, методика'], PRACT: 2, prLabel:'Практ. занятия',
   TESTS: [...['Алгоритмы и первая программа','Ветвления','Циклы','Строки и списки','Функции, отладка, методика'].map((n, i) => ['L' + (i + 1), `Лекция ${i + 1}. ${n}`, 'Л' + (i + 1)]), ['FT', 'Итоговый тест по теории', 'Итог']],
   REPS: [['PR1', 'Практическое занятие 1', 'ПЗ1'], ['PR2', 'Практическое занятие 2', 'ПЗ2']]};
@@ -485,7 +497,7 @@ function subHTML(x, focusId){
     (D.open || []).forEach(o => { body += `<p style="margin:10px 0 0"><b>Творческое задание:</b> ${esc(o.q)}</p><div class="open-a">${esc(o.a || '— нет ответа —')}</div><p class="small">Критерии (0–2 балла каждый): ${(o.crit || []).map(esc).join('; ')}.</p>`; });
     if (D.items) body += `<details><summary class="small">Ответы по заданиям (${D.items.length})</summary><table><tbody>${D.items.map((it, i) => `<tr><td class="num small">${i + 1}</td><td class="small">${BLOOM[it.lv]}</td><td style="white-space:normal">${esc(it.q)}<br><span class="small">${esc(it.a ?? '')}</span></td><td class="num">${it.t === 'open' ? '—' : `<span class="c ${it.s >= .999 ? 'c5' : it.s > 0 ? 'c3' : 'c2'}">${fmt(it.s, 2)}</span>`}</td></tr>`).join('')}</tbody></table></details>`;
   } else {
-    body += `<p class="small">Заполнено ${x.score} % обязательных частей · набрано с клавиатуры ${D.typed ?? 0} знаков (в полях ${D.chars ?? 0}) · попыток вставки ${D.paste ?? 0} · вариант ${D.variant ?? '—'} · ${esc(D.method || '')}</p>
+    body += D.course === 'ai' ? `<p class="small">Выполнено ${x.score} % заданий · язык: ${D.lang === 'ky' ? 'кыргызский' : 'русский'}</p>` + (D.tasks || []).map(t => `<p style="margin:10px 0 2px"><b>${esc(t.id)}.</b> ${esc(t.t)}</p><div class="open-a" style="white-space:pre-wrap">${esc(t.code || '— нет ответа —')}</div>`).join('') : `<p class="small">Заполнено ${x.score} % обязательных частей · набрано с клавиатуры ${D.typed ?? 0} знаков (в полях ${D.chars ?? 0}) · попыток вставки ${D.paste ?? 0} · вариант ${D.variant ?? '—'} · ${esc(D.method || '')}</p>
       ${D.chars && D.typed < D.chars * 0.5 ? '<p class="err small">Набрано с клавиатуры заметно меньше, чем текста в полях: возможно, часть текста введена в обход (автозаполнение, другое устройство). Стоит уточнить у студента.</p>' : ''}
       ${x.file_path ? `<button class="btn ghost" data-file="${esc(x.file_path)}">Скачать отчёт (DOCX)</button>` : ''}
       ${(D.tasks || []).map(t => `<p style="margin:10px 0 2px"><b>${esc(t.id)}.</b> ${esc(t.t)}</p><pre class="open-a" style="white-space:pre-wrap;font:12.5px ui-monospace,monospace">${esc(t.code || '— нет решения —')}</pre>${t.out ? `<p class="small" style="margin:0">Вывод: ${esc(t.out)}</p>` : ''}`).join('')}`;
@@ -564,7 +576,7 @@ async function docxText(path){
 }
 async function aiTasks(n){
   if (n.kind === 'test') return (n.open || []).map(o => ({q: o.q, crit: o.crit || [], a: o.a || ''}));
-  if (!n.file_path && Array.isArray(n.ptasks) && n.ptasks.length) return n.ptasks.map(t => ({q: `Задача ${t.id}. ${t.t || ''}`, crit: PY_CRIT, a: (t.code || '').trim() ? `Код:\n${t.code}${t.out ? `\nВывод программы: ${t.out}` : ''}` : ''}));
+  if (!n.file_path && Array.isArray(n.ptasks) && n.ptasks.length) return n.course === 'ai' ? n.ptasks.map(t => ({q: `Задание ${t.id}. ${t.t || ''}`, crit: t.crit || REP_CRIT, a: (t.code || '').trim()})) : n.ptasks.map(t => ({q: `Задача ${t.id}. ${t.t || ''}`, crit: PY_CRIT, a: (t.code || '').trim() ? `Код:\n${t.code}${t.out ? `\nВывод программы: ${t.out}` : ''}` : ''}));
   const text = n.file_path ? await docxText(n.file_path) : '';
   return [{q: `Отчёт по работе «${n.title}». Заполнено ${n.score} % обязательных частей формы.`, crit: REP_CRIT, a: text}];
 }
