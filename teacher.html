@@ -91,6 +91,7 @@ dialog::backdrop{background:rgba(10,20,40,.45)}
 <script src="/py-trainer/plan.js"></script>
 <script src="/ux-trainer/plan.js"></script>
 <script src="/ai-trainer/plan.js"></script>
+<script src="/trainer/plan.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -112,7 +113,8 @@ const COURSES = {
   ct: {name:'Цифровые технологии', short:'ЦТ', book:'/ct-trainer/'},
   py: {name:'Программирование (переподготовка учителей)', short:'ПРГ', book:'/py-trainer/'},
   ux: {name:'UX-менеджмент и цифровой опыт', short:'UX', book:'/ux-trainer/'},
-  ai: {name:'ИИ для научного сотрудника', short:'ИИ', book:'/ai-trainer/'}
+  ai: {name:'ИИ для научного сотрудника', short:'ИИ', book:'/ai-trainer/'},
+  itm: {name:'Управление ИТ-инфраструктурой и ИТ-сервисами (тренажёр)', short:'ИТУ', book:'/trainer/'}
 };
 let COURSE = localStorage.getItem('isu-t-course') || 'isu', HAS_COURSE = true;
 const ISU_LEC = ['Основы ИСУ','Архитектура ИСУ','Представление знаний','Экспертные системы','Нечёткие множества','Мамдани и Сугено','Машинное обучение','Прогноз и аномалии','Нейронные сети','СППР, IoT, двойники'];
@@ -141,6 +143,8 @@ const UX_PR = ['Диагностика цифрового сервиса','По�
 const UX_SRM = ['Сравнение сервисов','Уточнение проблемы','Обзор литературы','Пилотный сбор','Анализ и карта пути','Доработка прототипа','Юзабилити и доступность','Журнал решений','План измерения','Итоговый отчёт'];
 const AI_MOD = ['Что можно доверить ИИ','Проверка ответа','Сильный запрос','Работа с литературой','Данные и расчёты','Статья, отчёт, заявка'];
 CC.ai = {LEC: AI_MOD, PRACT: AI_MOD.length, prLabel:'Практика', TESTS: AI_MOD.map((n, i) => ['M' + (i + 1), `Модуль ${i + 1}. ${n}`, 'М' + (i + 1)]), REPS: AI_MOD.map((n, i) => ['PR' + (i + 1), `Практика ${i + 1}. ${n}`, 'ПР' + (i + 1)])};
+const ITM_CH = ['ИТ как объект управления', 'Архитектура предприятия', 'Обследование и бизнес-процессы', 'Сервисный подход и ITIL', 'Практики управления услугами', 'Жизненный цикл инфраструктуры и контента', 'Руководство ИТ и безопасность', 'Экономика, закупки и команда', 'Данные, ИИ и трансформация'];
+CC.itm = {LEC: [], PRACT: 9, prLabel:'Тренировки', TESTS: ITM_CH.map((n, i) => ['G' + (i + 1), `Глава ${i + 1}. ${n}`, 'Гл' + (i + 1)]), REPS: []};
 CC.ux = {LEC: UX_LEC, PRACT: UX_PR.length, prLabel:'Практики',
   TESTS: [...UX_LEC.map((n, i) => ['L' + (i + 1), `Лекция ${i + 1}. ${n}`, 'Л' + (i + 1)]), ...UX_PR.map((n, i) => ['P' + (i + 1), `П${i + 1}. ${n}`, 'П' + (i + 1)]), ...UX_SRM.map((n, i) => ['S' + (i + 1), `СРМ-${i + 1}. ${n}`, 'С' + (i + 1)]), ['DX', 'Диагностический вариант', 'Диагн.']],
   REPS: UX_PR.map((n, i) => ['PR' + (i + 1), `П${i + 1}. ${n}`, 'П' + (i + 1)])};
@@ -213,7 +217,7 @@ async function loadGroups(){
   if (r.error){ HAS_COURSE = false; r = await SB.from('groups').select('code,name,is_teacher,active,created_at').order('name'); }
   ALLGROUPS = (r.data || []).filter(g => !g.is_teacher).map(g => ({...g, course: g.course || 'isu'}));
   GROUPS = ALLGROUPS.filter(g => g.course === COURSE);
-  const names = [...new Set(GROUPS.map(g => g.name))];
+  const names = [...new Set((COURSE === 'itm' ? ALLGROUPS.filter(g => ['itm', 'isu', 'ct'].includes(g.course)) : GROUPS).map(g => g.name))];
   if (GRP && !names.includes(GRP)) GRP = '';
   $('#grp').innerHTML = `<option value="">Все группы</option>` + names.map(n => `<option ${n === GRP ? 'selected' : ''}>${esc(n)}</option>`).join('');
 }
@@ -252,7 +256,10 @@ async function load(){
   try {
     const [a, q] = await Promise.all([SB.rpc('group_activity', {p_grp: GRP || null}), loadQueue()]);
     if (a.error) throw a.error;
-    const cg = new Set(GROUPS.map(g => g.name)), rows0 = (a.data || []).filter(x => cg.has(x.grp)), uids = new Set(rows0.map(x => x.user_id));
+    const cg = new Set(GROUPS.map(g => g.name)); let rows0 = (a.data || []).filter(x => cg.has(x.grp));
+    /* тренажёр: студенты приходят со своими группами из других учебников — показываем всех, кто сдал хоть одну главу, а при выборе группы всю группу */
+    if (COURSE === 'itm'){ const all = a.data || []; if (GRP) rows0 = all; else { const has = new Set((await loadBest(new Set(all.map(x => x.user_id)))).map(b => b.user_id)); rows0 = all.filter(x => cg.has(x.grp) || has.has(x.user_id)); } }
+    const uids = new Set(rows0.map(x => x.user_id));
     const [act, bst] = await Promise.all([courseActivity(rows0), loadBest(uids)]);
     ACT = act; BEST = bst; QUEUE = q.filter(x => cg.has(x.profiles.grp));
   } catch(e){ $('#view').innerHTML = `<div class="panel err">Ошибка загрузки: ${esc(e.message || e)}</div>`; return; }
@@ -280,6 +287,7 @@ function render(){
   if (VIEW === 'groups') return renderGroups();
   if (VIEW === 'queue') return renderQueue();
   if (VIEW === 'dash') return renderDash();
+  if (!ACT.length && COURSE === 'itm' && !GRP){ v.innerHTML = '<div class="panel empty">Пока никто не сдал ни одной главы. Студенты входят в тренажёр под своей учётной записью и проходят главу в режиме «Контроль».</div>'; return; }
   if (!ACT.length){ v.innerHTML = `<div class="panel empty">В ${GRP ? 'группе «' + esc(GRP) + '»' : 'базе'} пока нет студентов. Создайте группу во вкладке «Группы и коды» и раздайте студентам код.</div>`; return; }
   const R = rows(), now = Date.now();
   const tot = {n: R.length, act7: R.filter(r => r.last_at && now - new Date(r.last_at) < 7 * 864e5).length, tavg: R.filter(r => r.tavg != null), reps: R.reduce((s, r) => s + r.reps, 0)};
@@ -402,6 +410,7 @@ const gcell = (v, extra = '') => v == null ? `<span class="c0">—</span>${extra
 let DSORT = {k: 'cur', d: -1};
 function renderDash(){
   const v = $('#view');
+  if (!ACT.length && COURSE === 'itm' && !GRP){ v.innerHTML = '<div class="panel empty">Пока никто не сдал ни одной главы. Студенты входят в тренажёр под своей учётной записью и проходят главу в режиме «Контроль».</div>'; return; }
   if (!ACT.length){ v.innerHTML = `<div class="panel empty">В ${GRP ? 'группе «' + esc(GRP) + '»' : 'базе'} пока нет студентов.</div>`; return; }
   const {P, PL, w, E} = perf(), N = P.length, uids = new Set(P.map(p => p.user_id));
   const stage = w == null ? 'дата начала не задана' : w < 1 ? 'семестр ещё не начался' : w <= PL.w1 ? `идёт модуль 1 (контроль на ${PL.w1}-й неделе)` : w <= PL.w2 ? `идёт модуль 2 (контроль на ${PL.w2}-й неделе)` : w < PL.wf ? `модули завершены, итоговый контроль на ${PL.wf}-й неделе` : 'итоговый контроль';
@@ -480,8 +489,8 @@ async function openStudent(uid, ref, focusId){
   const EVN = {login:'вход', lecture:'открыл лекцию', lecture_done:'отметил лекцию изученной', practice:'открыл практическую работу', test_start:'начал тест', paste:'попытка вставки'};
   d.innerHTML = `<button class="linkbtn dx" data-dx>✕ закрыть</button><h2>${esc(a.fio || '')}</h2>
     <p class="small">${esc(a.grp || '')} · ${esc(a.email || '')} · зарегистрирован ${dt(a.registered)} · последняя активность ${dt(a.last_at)}</p>
-    <div class="stats"><div class="stat"><b>${a.days ?? 0}</b><span class="small">дней работы</span></div><div class="stat"><b>${fmt((a.minutes || 0) / 60)}</b><span class="small">часов активно</span></div><div class="stat"><b>${(a.practices || []).length}/${C().PRACT}</b><span class="small">${COURSE === 'isu' ? 'практик открыто' : 'занятий открыто'}</span></div><div class="stat"><b>${a.paste ?? 0}</b><span class="small">попыток вставки</span></div></div>
-    <p class="small"><b>Лекции:</b> ${C().LEC.map((_, i) => `Л${i + 1} ${lec(i + 1)}`).join(' ')}</p>
+    <div class="stats"><div class="stat"><b>${a.days ?? 0}</b><span class="small">дней работы</span></div><div class="stat"><b>${fmt((a.minutes || 0) / 60)}</b><span class="small">часов активно</span></div><div class="stat"><b>${(a.practices || []).length}/${C().PRACT}</b><span class="small">${COURSE === 'isu' ? 'практик открыто' : COURSE === 'itm' ? 'глав в тренировке' : 'занятий открыто'}</span></div><div class="stat"><b>${a.paste ?? 0}</b><span class="small">попыток вставки</span></div></div>
+    ${C().LEC.length ? `<p class="small"><b>Лекции:</b> ${C().LEC.map((_, i) => `Л${i + 1} ${lec(i + 1)}`).join(' ')}</p>` : ''}
     <h2 style="margin-top:14px">${ref ? 'Работы: ' + esc(TNAME(ref)) + ' <button class="linkbtn" data-stu="' + uid + '">показать все</button>' : 'Все сданные работы'} (${subs.length})</h2>
     ${subs.length ? subs.map(x => subHTML(x, focusId)).join('') : '<p class="small">Нет сданных работ.</p>'}
     <details class="sb"><summary><b>Журнал действий</b> <span class="small">последние ${(ev.data || []).length}</span></summary><table><tbody>${(ev.data || []).map(e => `<tr><td class="small">${dt(e.at)}</td><td>${EVN[e.kind] || esc(e.kind)} ${esc(e.ref || '')}</td></tr>`).join('')}</tbody></table></details>`;
@@ -492,8 +501,8 @@ function subHTML(x, focusId){
   let body = '';
   if (isT){
     const lv = D.lv || {};
-    body += `<p class="small">Длительность ${Math.floor((D.sec || 0) / 60)} мин ${(D.sec || 0) % 60} с · баллы ${fmt(D.got, 2)} из ${D.auto ?? '—'} · набрано в творческом задании ${D.typed ?? 0} знаков · попыток вставки ${D.paste ?? 0}</p>`
-      + [1, 2, 3, 4, 5].map(k => lv[k] ? `<div class="lvbar"><span>${BLOOM[k]}</span><span class="track"><span style="width:${Math.round(lv[k][0] / lv[k][1] * 100)}%"></span></span><span class="num">${Math.round(lv[k][0] / lv[k][1] * 100)} %</span></div>` : '').join('');
+    body += (D.course === 'itm' ? `<p class="small">Длительность ${Math.floor((D.sec || 0) / 60)} мин ${(D.sec || 0) % 60} с · баллы ${fmt(D.got, 2)} из ${D.auto ?? '—'} · средний балл уверенности ${fmt(D.cbm, 2)} из 3 · уверенных ошибок ${D.sure_wrong ?? 0}</p>` : `<p class="small">Длительность ${Math.floor((D.sec || 0) / 60)} мин ${(D.sec || 0) % 60} с · баллы ${fmt(D.got, 2)} из ${D.auto ?? '—'} · набрано в творческом задании ${D.typed ?? 0} знаков · попыток вставки ${D.paste ?? 0}</p>`)
+      + [1, 2, 3, 4, 5, 6].map(k => lv[k] ? `<div class="lvbar"><span>${BLOOM[k]}</span><span class="track"><span style="width:${Math.round(lv[k][0] / lv[k][1] * 100)}%"></span></span><span class="num">${Math.round(lv[k][0] / lv[k][1] * 100)} %</span></div>` : '').join('');
     (D.open || []).forEach(o => { body += `<p style="margin:10px 0 0"><b>Творческое задание:</b> ${esc(o.q)}</p><div class="open-a">${esc(o.a || '— нет ответа —')}</div><p class="small">Критерии (0–2 балла каждый): ${(o.crit || []).map(esc).join('; ')}.</p>`; });
     if (D.items) body += `<details><summary class="small">Ответы по заданиям (${D.items.length})</summary><table><tbody>${D.items.map((it, i) => `<tr><td class="num small">${i + 1}</td><td class="small">${BLOOM[it.lv]}</td><td style="white-space:normal">${esc(it.q)}<br><span class="small">${esc(it.a ?? '')}</span></td><td class="num">${it.t === 'open' ? '—' : `<span class="c ${it.s >= .999 ? 'c5' : it.s > 0 ? 'c3' : 'c2'}">${fmt(it.s, 2)}</span>`}</td></tr>`).join('')}</tbody></table></details>`;
   } else {
